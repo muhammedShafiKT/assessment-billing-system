@@ -1,3 +1,5 @@
+import axios from "axios";
+
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
@@ -23,20 +25,14 @@ async function refreshAccessToken() {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-        });
-        if (!res.ok) {
-          setStoredToken(null);
-          return null;
-        }
-        const data = await res.json().catch(() => ({}));
-        if (data.accessToken) {
-          setStoredToken(data.accessToken);
-        }
-        return data.accessToken || null;
+        const res = await axios.post(
+          `${API_BASE_URL}/api/auth/refresh`,
+          {},
+          { withCredentials: true }
+        );
+        const token = res.data?.accessToken || null;
+        setStoredToken(token);
+        return token;
       } catch {
         setStoredToken(null);
         return null;
@@ -48,49 +44,74 @@ async function refreshAccessToken() {
   return refreshPromise;
 }
 
-/**
- * Unified API request helper targeting the API Gateway.
- * Automatically attaches Bearer token, retries once on 401 via refresh token, and throws readable errors.
- */
-export async function apiRequest(path, options = {}, allowRetry = true) {
-  const { method = "GET", body, headers = {} } = options;
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+apiClient.interceptors.request.use((config) => {
   const token = getStoredToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
-  const requestHeaders = {
-    ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...headers,
-  };
+function isAuthEndpoint(url = "") {
+  return (
+    url.startsWith("/api/auth/login") ||
+    url.startsWith("/api/auth/register") ||
+    url.startsWith("/api/auth/refresh")
+  );
+}
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    credentials: "include",
-    headers: requestHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    const status = error.response?.status;
 
-  const isAuthEndpoint =
-    path.startsWith("/api/auth/login") ||
-    path.startsWith("/api/auth/register") ||
-    path.startsWith("/api/auth/refresh");
-
-  if (res.status === 401 && allowRetry && !isAuthEndpoint) {
-    const newToken = await refreshAccessToken();
-    if (newToken) {
-      return apiRequest(path, options, false);
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint(originalRequest.url)
+    ) {
+      originalRequest._retry = true;
+      const newToken = await refreshAccessToken();
+      if (newToken) {
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return apiClient(originalRequest);
+      }
     }
+
+    const message =
+      error.response?.data?.message ||
+      error.message ||
+      (status ? `Request failed (${status})` : "Network error");
+
+    const normalized = new Error(message);
+    normalized.status = status;
+    normalized.data = error.response?.data;
+    return Promise.reject(normalized);
   }
+);
 
-  const data = await res.json().catch(() => ({}));
-
-  if (!res.ok) {
-    const error = new Error(data.message || `Request failed (${res.status})`);
-    error.status = res.status;
-    error.data = data;
-    throw error;
-  }
-
-  return data;
+/**
+ * Unified Axios request helper targeting the API Gateway.
+ */
+export async function apiRequest(path, options = {}) {
+  const { method = "GET", body, headers = {} } = options;
+  const response = await apiClient.request({
+    url: path,
+    method,
+    data: body,
+    headers,
+  });
+  return response.data;
 }
 
 export const authApi = {
