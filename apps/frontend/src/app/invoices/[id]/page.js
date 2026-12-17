@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import {
   AlertCircle,
@@ -230,7 +231,7 @@ export default function InvoiceDetailPage() {
               {/* Invoice Header: Brand Mark & Metadata */}
               <div className="flex flex-col gap-6 border-b border-border pb-8 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-center gap-3">
-                  <img
+                  <Image
                     src="/logo.png"
                     alt="Kabani Billing"
                     width={40}

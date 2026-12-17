@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button, Card, CardBody, Input, ThemeToggle } from "@/components/ui";
@@ -69,7 +70,7 @@ export default function LoginPage() {
         <Card className="shadow-[0_4px_24px_-4px_rgba(15,23,42,0.08),0_1px_2px_rgba(15,23,42,0.04)]">
           <CardBody className="p-8 space-y-6">
             <div className="flex flex-col items-start">
-              <img
+              <Image
                 src="/logo.png"
                 alt="Kabani Billing"
                 width={40}

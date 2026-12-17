@@ -174,9 +174,33 @@ Monetary amounts are parsed from decimal strings into **integer cents** on the b
 
 ---
 
-## Deployment & Incomplete Features (Day 2 Pending)
+## Deployment & Production Setup (Docker, Nginx, CI/CD)
 
-The core application (Day 1) is complete. The following Day 2 infrastructure items are scheduled next:
-- Service `Dockerfile`s (`frontend`, `gateway`, `auth-service`, `billing-service`, `worker`) and full-stack `docker-compose.yml`
-- GitHub Actions CI/CD workflow for automated linting/build checks and server deployment
-- Nginx reverse proxy configuration with HTTPS (SSL) and WebSocket upgrades (`/socket.io/`) on the Linux test server
+### 1. Full-Stack Docker Compose
+1. Copy the root environment template and fill in your MongoDB Atlas URIs, JWT secrets, and domain URLs:
+   ```bash
+   cp .env.example .env
+   ```
+2. Build and start all services (`redis`, `auth-service`, `billing-service`, `worker`, `gateway`, and `frontend`):
+   ```bash
+   docker compose up -d --build
+   ```
+3. Check container health:
+   ```bash
+   docker compose ps
+   curl http://127.0.0.1:4000/api/health
+   ```
+
+### 2. Nginx Reverse Proxy (HTTPS + WebSocket `/socket.io/`)
+A production Nginx site config is provided at `infra/nginx/billing.conf`:
+1. Copy `infra/nginx/billing.conf` to `/etc/nginx/sites-available/billing.conf` and replace `billing.example.com` with your server domain.
+2. Obtain SSL certificates with Certbot (or configure your SSL certificate paths), enable the site, and reload Nginx:
+   ```bash
+   sudo ln -s /etc/nginx/sites-available/billing.conf /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+   `/api/*` and `/socket.io/*` (with WebSocket `Upgrade`/`Connection` headers) proxy to `127.0.0.1:4000`, and all page routes proxy to `127.0.0.1:3000`.
+
+### 3. GitHub Actions CI/CD (`.github/workflows/ci-cd.yml`)
+- **CI (on every push & PR to `main`):** Syntax-checks all 4 Node.js microservices (`node --check`), runs ESLint and `next build` for `apps/frontend`, and validates + builds all Docker images via `docker compose build`.
+- **CD (on push to `main`):** Deploys via SSH using repository secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, and optional `DEPLOY_PORT`, `DEPLOY_PATH`). If deployment secrets are not set yet, the deploy job skips cleanly.

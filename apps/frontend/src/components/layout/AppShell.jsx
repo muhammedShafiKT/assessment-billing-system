@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   FileText,
@@ -55,7 +56,7 @@ export function AppShell({
             href="/dashboard"
             className="flex items-center gap-3 font-semibold text-ink"
           >
-            <img
+            <Image
               src="/logo.png"
               alt=""
               width={36}
