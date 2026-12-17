@@ -1,0 +1,142 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: billing-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - billing-net
+
+  auth-service:
+    image: ${DOCKERHUB_USERNAME}/billing-auth-service:${IMAGE_TAG:-latest}
+    container_name: billing-auth-service
+    restart: unless-stopped
+    environment:
+      PORT: 4001
+      NODE_ENV: ${NODE_ENV:-production}
+      MONGO_URL: ${MONGO_AUTH_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      SEED_USER_NAME: ${SEED_USER_NAME:-Demo User}
+      SEED_USER_EMAIL: ${SEED_USER_EMAIL:-demo@kabanitech.com}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-Password123!}
+    expose:
+      - "4001"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - billing-net
+
+  billing-service:
+    image: ${DOCKERHUB_USERNAME}/billing-billing-service:${IMAGE_TAG:-latest}
+    container_name: billing-service
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: 4002
+      NODE_ENV: ${NODE_ENV:-production}
+      MONGO_URL: ${MONGO_BILLING_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    expose:
+      - "4002"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4002/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - billing-net
+
+  worker:
+    image: ${DOCKERHUB_USERNAME}/billing-worker:${IMAGE_TAG:-latest}
+    container_name: billing-worker
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      MONGO_URL: ${MONGO_BILLING_URL}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    networks:
+      - billing-net
+
+  gateway:
+    image: ${DOCKERHUB_USERNAME}/billing-gateway:${IMAGE_TAG:-latest}
+    container_name: billing-gateway
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      billing-service:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      NODE_ENV: ${NODE_ENV:-production}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      AUTH_SERVICE_URL: http://auth-service:4001
+      BILLING_SERVICE_URL: http://billing-service:4002
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - billing-net
+
+  frontend:
+    image: ${DOCKERHUB_USERNAME}/billing-frontend:${IMAGE_TAG:-latest}
+    container_name: billing-frontend
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    networks:
+      - billing-net
+
+volumes:
+  redis_data:
+
+networks:
+  billing-net:
+    driver: bridge

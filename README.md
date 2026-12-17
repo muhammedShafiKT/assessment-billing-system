@@ -40,8 +40,9 @@ Next.js Frontend (:3000)
 ```text
 billing-app/
 ├── .env.example                    # Root Docker Compose environment template
-├── docker-compose.yml              # Full-stack Compose (redis, auth, billing, worker, gateway, frontend)
-├── .github/workflows/ci-cd.yml     # GitHub Actions CI checks, Docker build, and SSH deploy
+├── docker-compose.yml              # Local full-stack Compose (builds from source)
+├── docker-compose.prod.yml         # EC2/Server Compose (pulls pre-built images from Docker Hub)
+├── .github/workflows/ci-cd.yml     # GitHub Actions CI, Docker Hub push, and EC2 pull deploy
 ├── infra/nginx/billing.conf        # Nginx reverse proxy (HTTPS SSL + /api + /socket.io WebSocket)
 ├── apps/
 │   └── frontend/                   # Next.js 15 App Router frontend (port 3000)
@@ -185,12 +186,13 @@ Protected endpoints accept either an `Authorization: Bearer <accessToken>` heade
    ```
    `/api/*` and `/socket.io/*` (with WebSocket `Upgrade`/`Connection` headers) proxy to `127.0.0.1:4000`, and all page routes proxy to `127.0.0.1:3000`.
 
-### GitHub Actions CI/CD (`.github/workflows/ci-cd.yml`)
-- **CI (every push & PR to `main`):** Runs `node --check` on all 4 Node.js services, `npm --prefix apps/frontend run lint` + `build`, and `docker compose config -q` + `docker compose build`.
-- **CD (push to `main`):** Deploys via SSH when `DEPLOY_HOST`, `DEPLOY_USER`, and `DEPLOY_SSH_KEY` repository secrets are configured (optional `DEPLOY_PORT`, `DEPLOY_PATH`). If secrets are not set, the deploy job skips cleanly.
+### GitHub Actions CI/CD & Docker Hub (`.github/workflows/ci-cd.yml`)
+- **CI (every push & PR to `main`):** Runs `node --check` on all 4 Node.js services, `npm --prefix apps/frontend run lint` + `build`, and builds all 5 Docker images.
+- **Docker Hub Push (push to `main`):** When `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets are configured, tags and pushes `billing-auth-service`, `billing-billing-service`, `billing-worker`, `billing-gateway`, and `billing-frontend` (`:<commit-sha>` and `:latest`). Set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, and `NEXT_PUBLIC_SITE_URL` as GitHub Secrets or Variables so they are baked into the `frontend` image at build time.
+- **EC2 Deploy (push to `main`):** Connects via SSH (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, and optional `DEPLOY_PORT`, `DEPLOY_PATH`), pulls the new commit images with `docker compose -f docker-compose.prod.yml pull`, restarts containers with `up -d --remove-orphans`, and verifies `/api/health` and `/login`.
 
 ---
 
 ## Current Status & Remaining Server Setup
-- **Completed:** Full microservice backend + queue/Socket.IO pipeline, Stitch AI UI redesign with light/dark mode, inline customer creation, print-ready invoice view, app image icons & SEO metadata, ESLint setup, all 5 Dockerfiles + full-stack `docker-compose.yml` (verified end-to-end locally), Nginx SSL/WebSocket config, and GitHub Actions CI/CD workflow.
-- **Remaining (Server Provisioning):** Apply `infra/nginx/billing.conf` + SSL certificates on the Linux test server and configure GitHub Actions CD secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`).
+- **Completed:** Full microservice backend + queue/Socket.IO pipeline, Stitch AI UI redesign with light/dark mode, inline customer creation, print-ready invoice view, app image icons & SEO metadata, ESLint setup, all 5 Dockerfiles + `docker-compose.yml` (verified locally) + `docker-compose.prod.yml` (Docker Hub pull), Nginx SSL/WebSocket config, and GitHub Actions CI/CD workflow.
+- **Remaining (Server Provisioning):** Apply `infra/nginx/billing.conf` + SSL certificates on EC2, place `.env` on EC2, and configure GitHub Actions secrets (`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `NEXT_PUBLIC_*`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`).
