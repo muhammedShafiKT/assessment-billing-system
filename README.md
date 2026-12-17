@@ -1,6 +1,8 @@
 # Mini Billing System (Kabani Billing)
 
-A full-stack microservice billing application built for the **Kabani Tech Round 2 Practical Assessment**. It provides authentication, customer management, invoice creation and payment tracking with integer-cent backend math, asynchronous background job processing with BullMQ/Redis, real-time Socket.IO notifications, a modern light/dark SaaS frontend, and production Docker/Nginx/CI-CD infrastructure.
+A full-stack microservice billing application built for the **Kabani Tech Round 2 Practical Assessment**. It provides authentication, customer management, invoice creation and payment tracking with integer-cent backend math, asynchronous background job processing with BullMQ/Redis, real-time Socket.IO notifications, a modern light/dark SaaS frontend, and production Docker/Nginx/CI-CD infrastructure deployed on **AWS EC2**.
+
+**Live deployment:** `https://kabani-billing.duckdns.org` (AWS EC2, Sydney `ap-southeast-2`)
 
 ---
 
@@ -11,28 +13,31 @@ A full-stack microservice billing application built for the **Kabani Tech Round 
 - **Auth Service:** Node.js, Express, MongoDB Atlas (Mongoose), `bcryptjs`, `jsonwebtoken`
 - **Billing Service:** Node.js, Express, MongoDB Atlas (Mongoose), BullMQ, `ioredis`
 - **Background Worker:** Node.js, BullMQ Worker, MongoDB Atlas (Mongoose), `@socket.io/redis-emitter`
-- **Infrastructure & DevOps:** MongoDB Atlas, Redis, Docker & Docker Compose, Nginx (HTTPS + WebSocket proxy), GitHub Actions CI/CD
+- **Infrastructure & DevOps:** MongoDB Atlas, Redis, Docker & Docker Compose, Docker Hub, AWS EC2 + Elastic IP, Nginx (reverse proxy + WebSocket), Let's Encrypt (Certbot), DuckDNS, GitHub Actions CI/CD
 
 ---
 
 ## Architecture
 
-All frontend HTTP requests and WebSocket connections pass exclusively through the **API Gateway** (`http://localhost:4000`, or same-origin via Nginx in production).
+All frontend HTTP requests and WebSocket connections pass exclusively through the **API Gateway** (`http://localhost:4000` locally, or same-origin via Nginx in production).
 
 ```text
-Next.js Frontend (:3000)
-        │
-        ├── HTTP (/api/*) ──────────────────► API Gateway (:4000)
-        │                                          ├── /api/auth/* ──────────► auth-service (:4001) ──► MongoDB Atlas
-        │                                          └── /api/dashboard|customers|invoices|notifications
-        │                                                                   ──► billing-service (:4002) ──► MongoDB Atlas
-        │                                                                             │
-        │                                                                   BullMQ ("invoice-notifications")
-        │                                                                             ▼
-        │                                                                        Redis (:6379)
-        │                                                                             │
-        │                                                                             ▼
-        └── WebSocket (Socket.IO) ◄── Redis Adapter ◄── Redis Emitter ◄── Background Worker ──► MongoDB Atlas
+Browser
+   │  HTTPS (443) / HTTP (80)
+   ▼
+Nginx (on EC2)
+   ├── /socket.io/ , /api/ ───► API Gateway (:4000)
+   │                                 ├── /api/auth/* ──────────► auth-service (:4001) ──► MongoDB Atlas
+   │                                 └── /api/dashboard|customers|invoices|notifications
+   │                                                          ──► billing-service (:4002) ──► MongoDB Atlas
+   │                                                                    │
+   │                                                          BullMQ ("invoice-notifications")
+   │                                                                    ▼
+   │                                                               Redis (:6379)
+   │                                                                    │
+   │                                                                    ▼
+   │              Socket.IO ◄── Redis Adapter ◄── Redis Emitter ◄── Background Worker ──► MongoDB Atlas
+   └── / (pages) ─────────────► Next.js Frontend (:3000)
 ```
 
 ### Folder Structure
@@ -41,7 +46,7 @@ Next.js Frontend (:3000)
 billing-app/
 ├── .env.example                    # Root Docker Compose environment template
 ├── docker-compose.yml              # Local full-stack Compose (builds from source)
-├── docker-compose.prod.yml         # EC2/Server Compose (pulls pre-built images from Docker Hub)
+├── docker-compose.prod.yml         # EC2/server Compose (pulls pre-built images from Docker Hub)
 ├── .github/workflows/ci-cd.yml     # GitHub Actions CI, Docker Hub push, and EC2 pull deploy
 ├── infra/nginx/billing.conf        # Nginx reverse proxy (HTTPS SSL + /api + /socket.io WebSocket)
 ├── apps/
@@ -82,7 +87,7 @@ billing-app/
 On startup, `auth-service` automatically seeds a demo user if it does not already exist in MongoDB (configurable via `SEED_USER_*` environment variables in `services/auth-service/.env` or root `.env`):
 
 - **Email:** `demo@kabanitech.com`
-- **Password:** `Password123!`
+- **Password:** the value of `SEED_USER_PASSWORD` in your `.env` (default in `.env.example`: `Password123!`; change it on any public server)
 
 You can also register a new account at `/register`.
 
@@ -177,24 +182,184 @@ Protected endpoints accept either an `Authorization: Bearer <accessToken>` heade
 
 ---
 
-## Production Deployment (Nginx & CI/CD)
+## Production Deployment on AWS EC2
 
-### Nginx Reverse Proxy (`infra/nginx/billing.conf`)
-1. Copy `infra/nginx/billing.conf` to `/etc/nginx/sites-available/billing.conf` and replace `billing.example.com` with your server domain.
-2. Configure SSL certificates (e.g., via Certbot), symlink to `/etc/nginx/sites-enabled/`, and reload Nginx:
+The app runs on a single **EC2 instance**. GitHub Actions builds the Docker images, pushes them to **Docker Hub**, and then SSHes into EC2 to pull and start them. EC2 never builds images itself. Nginx on the host is the only public entry point (ports 80/443); all containers are reached through it.
+
+```text
+git push main ──► GitHub Actions ──► build 5 images ──► Docker Hub
+                        │
+                        └──► SSH to EC2 ──► git pull ──► docker compose -f docker-compose.prod.yml pull && up -d
+```
+
+### 1. Provision AWS resources
+| Resource | Setting |
+| --- | --- |
+| EC2 instance | Amazon Linux 2023 (SSH user `ec2-user`) or Ubuntu 24.04 (`ubuntu`), `t3.small`, 25-30 GiB gp3 encrypted volume |
+| Key pair | Create a `.pem` key pair and keep it safe (it is also used for `DEPLOY_SSH_KEY`) |
+| Security group (inbound) | `22` SSH (your IP, or `0.0.0.0/0` so GitHub Actions can connect; key-only login), `80` HTTP (`0.0.0.0/0`), `443` HTTPS (`0.0.0.0/0`) |
+| Elastic IP | Allocate and associate it with the instance so the address survives stop/start |
+
+Do **not** open ports `3000`, `4000`, `4001`, `4002` or `6379` to the internet. Only Nginx is public.
+
+### 2. Prepare the server (Amazon Linux 2023)
+```bash
+ssh -i "mini_billing_platform.pem" ec2-user@<elastic-ip>
+
+sudo dnf update -y
+sudo dnf install -y docker git nginx augeas-libs
+sudo systemctl enable --now docker nginx
+sudo usermod -aG docker ec2-user          # log out and back in afterwards
+
+# Docker Compose plugin
+sudo mkdir -p /usr/local/lib/docker/cli-plugins
+sudo curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+docker compose version
+```
+
+### 3. Clone the repo and create `.env`
+The repo is cloned on the server because the deploy job runs `git pull` there and uses `docker-compose.prod.yml`.
+```bash
+git clone https://github.com/muhammedShafiKT/assessment-billing-system.git
+cd assessment-billing-system
+cp .env.example .env
+nano .env
+```
+Key values in the server `.env` (never commit this file):
+```dotenv
+DOCKERHUB_USERNAME=<your-dockerhub-username>
+IMAGE_TAG=latest
+NODE_ENV=development            # HTTP only; use "production" once HTTPS is enabled
+MONGO_AUTH_URL=mongodb+srv://<user>:<password>@<cluster>/mini_billing_auth?retryWrites=true&w=majority
+MONGO_BILLING_URL=mongodb+srv://<user>:<password>@<cluster>/mini_billing?retryWrites=true&w=majority
+JWT_ACCESS_SECRET=<openssl rand -hex 32>
+JWT_REFRESH_SECRET=<openssl rand -hex 32>
+CLIENT_URL=http://<elastic-ip>   # or https://<your-domain> after step 7
+NEXT_PUBLIC_API_URL=http://<elastic-ip>
+NEXT_PUBLIC_SOCKET_URL=http://<elastic-ip>
+NEXT_PUBLIC_SITE_URL=http://<elastic-ip>
+```
+Use no port numbers and no trailing slash: browsers only talk to Nginx. Also add the server's Elastic IP to **MongoDB Atlas -> Network Access**, otherwise the services cannot connect to the database.
+
+### 4. Nginx reverse proxy
+`infra/nginx/billing.conf` is the HTTPS version (used once a domain and certificate exist). For the first HTTP-only deployment, write a plain port-80 config on the server at `/etc/nginx/conf.d/billing.conf`:
+```nginx
+map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+upstream billing_frontend { server 127.0.0.1:3000; keepalive 32; }
+upstream billing_gateway  { server 127.0.0.1:4000; keepalive 32; }
+
+server {
+    listen 80 default_server;
+    server_name <elastic-ip-or-domain>;
+    client_max_body_size 10m;
+
+    location /socket.io/ {            # WebSocket upgrade -> gateway
+        proxy_pass http://billing_gateway;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 86400s;
+        proxy_buffering off;
+    }
+    location /api/ {                  # REST API -> gateway
+        proxy_pass http://billing_gateway;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location / {                      # pages -> Next.js frontend
+        proxy_pass http://billing_frontend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+`docker-compose.prod.yml` must publish the frontend and gateway ports on localhost (`127.0.0.1:3000:3000`, `127.0.0.1:4000:4000`), otherwise Nginx returns `502 Bad Gateway`.
+
+### 5. GitHub Actions secrets and variables
+Repo -> Settings -> Secrets and variables -> Actions (use **repository** secrets/variables).
+
+| Type | Name | Value |
+| --- | --- | --- |
+| Secret | `DOCKERHUB_USERNAME` | Docker Hub username |
+| Secret | `DOCKERHUB_TOKEN` | Docker Hub access token (Read & Write) |
+| Secret | `DEPLOY_HOST` | EC2 Elastic IP |
+| Secret | `DEPLOY_USER` | `ec2-user` (or `ubuntu`) |
+| Secret | `DEPLOY_SSH_KEY` | Full contents of the `.pem` file (including BEGIN/END lines) |
+| Secret | `DEPLOY_PATH` | `/home/ec2-user/assessment-billing-system` |
+| Variable | `NEXT_PUBLIC_API_URL` | `http://<elastic-ip>` or `https://<your-domain>` |
+| Variable | `NEXT_PUBLIC_SOCKET_URL` | same as above |
+| Variable | `NEXT_PUBLIC_SITE_URL` | same as above |
+
+`NEXT_PUBLIC_*` values are baked into the frontend image **at build time**, so changing them requires re-running the workflow.
+
+### 6. Deploy
+Push to `main` (or use **Re-run all jobs** in the Actions tab). The pipeline runs backend checks, the frontend lint and build, builds and pushes the 5 images to Docker Hub (`:<commit-sha>` and `:latest`), then SSHes into EC2 to pull and restart the stack with `IMAGE_TAG=<commit-sha>`, and checks `/api/health` and `/login`.
+
+Verify on the server:
+```bash
+docker ps                          # redis, auth-service, billing-service, worker, gateway, frontend
+curl -I http://localhost           # 200 / 3xx through Nginx
+curl http://localhost/api/health
+```
+
+### 7. Free domain and HTTPS (DuckDNS + Let's Encrypt)
+Let's Encrypt cannot issue certificates for a bare IP, so a domain is required. A free one is available from [DuckDNS](https://www.duckdns.org).
+
+1. Create a subdomain (this project uses `kabani-billing.duckdns.org`) and set its **current ip** to the EC2 Elastic IP. Confirm with `nslookup kabani-billing.duckdns.org`.
+2. Set `server_name` in `/etc/nginx/conf.d/billing.conf` to the domain and reload Nginx.
+3. Install Certbot and issue the certificate (choose "redirect HTTP to HTTPS"):
    ```bash
-   sudo ln -s /etc/nginx/sites-available/billing.conf /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
+   sudo python3 -m venv /opt/certbot
+   sudo /opt/certbot/bin/pip install certbot certbot-nginx
+   sudo ln -sf /opt/certbot/bin/certbot /usr/bin/certbot
+   sudo certbot --nginx -d kabani-billing.duckdns.org
    ```
-   `/api/*` and `/socket.io/*` (with WebSocket `Upgrade`/`Connection` headers) proxy to `127.0.0.1:4000`, and all page routes proxy to `127.0.0.1:3000`.
+4. Enable auto-renewal:
+   ```bash
+   sudo dnf install -y cronie && sudo systemctl enable --now crond
+   echo "0 3 * * * root /usr/bin/certbot renew -q --nginx" | sudo tee /etc/cron.d/certbot-renew
+   ```
+5. Switch to HTTPS settings: in the server `.env` set `NODE_ENV=production` and all four URLs to `https://kabani-billing.duckdns.org`; set the three `NEXT_PUBLIC_*` GitHub variables to the same value; then re-run the workflow so the frontend image is rebuilt.
 
-### GitHub Actions CI/CD & Docker Hub (`.github/workflows/ci-cd.yml`)
-- **CI (every push & PR to `main`):** Runs `node --check` on all 4 Node.js services, `npm --prefix apps/frontend run lint` + `build`, and builds all 5 Docker images.
-- **Docker Hub Push (push to `main`):** When `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets are configured, tags and pushes `billing-auth-service`, `billing-billing-service`, `billing-worker`, `billing-gateway`, and `billing-frontend` (`:<commit-sha>` and `:latest`). Set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, and `NEXT_PUBLIC_SITE_URL` as GitHub Secrets or Variables so they are baked into the `frontend` image at build time.
-- **EC2 Deploy (push to `main`):** Connects via SSH (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, and optional `DEPLOY_PORT`, `DEPLOY_PATH`), pulls the new commit images with `docker compose -f docker-compose.prod.yml pull`, restarts containers with `up -d --remove-orphans`, and verifies `/api/health` and `/login`.
+`NODE_ENV=production` should only be used behind HTTPS: auth cookies are marked `Secure` and browsers will not send them over plain HTTP, which makes login appear to succeed and then fail.
+
+### Troubleshooting
+| Symptom | Likely cause |
+| --- | --- |
+| `502 Bad Gateway` from Nginx | Containers not running yet, or ports not published on `127.0.0.1` in `docker-compose.prod.yml` |
+| Deploy job times out on SSH | Security group SSH rule only allows your own IP, or wrong `DEPLOY_HOST` |
+| `Permission denied (publickey)` | `DEPLOY_SSH_KEY` incomplete, or wrong `DEPLOY_USER` |
+| Pull fails with "not found/denied" | Images not pushed, or `DOCKERHUB_USERNAME` missing/wrong in the server `.env` |
+| Frontend calls `localhost` | `NEXT_PUBLIC_*` variables were empty when the image was built; set them and re-run the workflow |
+| Services cannot reach MongoDB | Server IP missing from Atlas Network Access, or special characters in the password not URL-encoded |
+| Login fails over HTTP | `NODE_ENV=production` with plain HTTP (Secure cookies), or `CLIENT_URL` not matching the browser address exactly |
+| Certbot fails | DNS record does not point at the server yet, or port 80 is blocked |
+
+Useful logs: `docker compose -f docker-compose.prod.yml logs -f --tail=50 gateway frontend auth-service`.
 
 ---
 
-## Current Status & Remaining Server Setup
-- **Completed:** Full microservice backend + queue/Socket.IO pipeline, Stitch AI UI redesign with light/dark mode, inline customer creation, print-ready invoice view, app image icons & SEO metadata, ESLint setup, all 5 Dockerfiles + `docker-compose.yml` (verified locally) + `docker-compose.prod.yml` (Docker Hub pull), Nginx SSL/WebSocket config, and GitHub Actions CI/CD workflow.
-- **Remaining (Server Provisioning):** Apply `infra/nginx/billing.conf` + SSL certificates on EC2, place `.env` on EC2, and configure GitHub Actions secrets (`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `NEXT_PUBLIC_*`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`).
+## CI/CD Pipeline (`.github/workflows/ci-cd.yml`)
+- **CI (every push & PR to `main`):** Runs `node --check` on all 4 Node.js services, `npm --prefix apps/frontend run lint` + `build`, and builds all 5 Docker images (no push on PRs).
+- **Docker Hub Push (push to `main`):** When `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets are configured, a matrix job builds with `docker/build-push-action` (GitHub Actions layer cache) and pushes `billing-auth-service`, `billing-billing-service`, `billing-worker`, `billing-gateway`, and `billing-frontend` (`:<commit-sha>` and `:latest`). The frontend is built with `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` and `NEXT_PUBLIC_SITE_URL` as build args.
+- **EC2 Deploy (push to `main`):** Connects via SSH (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, optional `DEPLOY_PORT`, `DEPLOY_PATH`), runs `git pull`, then `docker compose -f docker-compose.prod.yml pull` and `up -d --remove-orphans` pinned to the commit SHA, prunes old images, and verifies `/api/health` and `/login`.
+
+---
+
+## Current Status
+- **Completed:** Full microservice backend + queue/Socket.IO pipeline, Stitch AI UI redesign with light/dark mode, inline customer creation, print-ready invoice view, app icons & SEO metadata, ESLint setup, all 5 Dockerfiles, `docker-compose.yml` (local build, verified) and `docker-compose.prod.yml` (Docker Hub pull), GitHub Actions CI/CD (verified green: backend checks, frontend build, 5 image pushes, EC2 deploy).
+- **Deployed on AWS:** EC2 (`t3.small`, `ap-southeast-2`) with Elastic IP, security group, Docker + Compose, Nginx reverse proxy with WebSocket support, MongoDB Atlas network access, GitHub Actions secrets/variables, and a free DuckDNS domain with a Let's Encrypt certificate and auto-renewal.
+- **Possible improvements:** Restrict SSH in the security group again (for example by opening port 22 to the GitHub runner only during a deploy), move secrets to AWS SSM Parameter Store, and migrate to ECR + ECS Fargate behind an ALB for a fully AWS-native setup.
