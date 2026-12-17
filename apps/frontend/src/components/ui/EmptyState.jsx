@@ -18,7 +18,7 @@ export function EmptyState({
       ].join(" ")}
     >
       <div
-        className="flex h-12 w-12 items-center justify-center rounded-xl bg-bg border border-border text-muted"
+        className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-subtle border border-border text-muted"
         aria-hidden="true"
       >
         <Icon className="h-6 w-6" />

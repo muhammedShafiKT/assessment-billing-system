@@ -4,7 +4,7 @@ import { BellRing, CheckCircle2, AlertCircle, X } from "lucide-react";
 
 const TOAST_STYLES = {
   info: {
-    container: "border-primary/20 bg-surface",
+    container: "border-primary/25 bg-surface",
     iconWrap: "bg-primary-soft text-primary",
     Icon: BellRing,
   },
@@ -39,14 +39,14 @@ export function Toast({
       role={variant === "error" ? "alert" : "status"}
       aria-live={variant === "error" ? "assertive" : "polite"}
       className={[
-        "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-theme border p-4 shadow-popover",
+        "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border p-4 shadow-popover",
         style.container,
         className,
       ].join(" ")}
     >
       <div
         className={[
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
           style.iconWrap,
         ].join(" ")}
         aria-hidden="true"
@@ -63,7 +63,7 @@ export function Toast({
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss notification"
-          className="rounded-lg p-1 text-muted transition-colors hover:bg-bg hover:text-ink"
+          className="rounded-lg p-1 text-muted transition-colors hover:bg-surface-subtle hover:text-ink"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

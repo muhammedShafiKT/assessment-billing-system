@@ -45,16 +45,21 @@ export function UserMenu({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2.5 rounded-xl border border-border bg-surface px-2.5 py-1.5 text-left transition-colors hover:bg-bg"
+        className="flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 text-left transition-colors hover:border-border hover:bg-surface-subtle"
       >
         <span
-          className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-white"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white"
           aria-hidden="true"
         >
           {getInitials(user?.name)}
         </span>
-        <span className="hidden sm:block max-w-[140px] truncate text-sm font-medium text-ink">
-          {user?.name || "Account"}
+        <span className="hidden sm:flex flex-col min-w-0">
+          <span className="max-w-[140px] truncate text-sm font-medium leading-tight text-ink">
+            {user?.name || "Account"}
+          </span>
+          <span className="max-w-[140px] truncate text-[11px] text-muted">
+            {user?.email || "Admin"}
+          </span>
         </span>
         <ChevronDown className="h-4 w-4 text-muted" aria-hidden="true" />
       </button>
@@ -62,7 +67,7 @@ export function UserMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-60 rounded-theme border border-border bg-surface py-1.5 shadow-popover z-40"
+          className="absolute right-0 mt-2 w-60 rounded-lg border border-border bg-surface py-1.5 shadow-popover z-40"
         >
           <div className="border-b border-border px-4 py-2.5">
             <div className="flex items-center gap-2">

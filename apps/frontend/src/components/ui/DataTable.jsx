@@ -24,6 +24,7 @@ export function DataTable({
   emptyAction,
   renderMobileCard,
   caption,
+  footer,
   className = "",
 }) {
   if (loading) {
@@ -42,7 +43,7 @@ export function DataTable({
           className="flex flex-col items-center justify-center text-center"
         >
           <div
-            className="flex h-12 w-12 items-center justify-center rounded-xl bg-danger-bg border border-danger-border text-danger-text"
+            className="flex h-12 w-12 items-center justify-center rounded-lg bg-danger-bg border border-danger-border text-danger-text"
             aria-hidden="true"
           >
             <AlertCircle className="h-6 w-6" />
@@ -88,7 +89,7 @@ export function DataTable({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             {caption && <caption className="sr-only">{caption}</caption>}
-            <thead className="border-b border-border bg-bg/70 text-xs font-semibold uppercase tracking-wider text-muted">
+            <thead className="border-b border-border bg-surface-subtle/80 text-xs font-semibold uppercase tracking-wider text-muted">
               <tr>
                 {columns.map((col) => (
                   <th
@@ -111,7 +112,7 @@ export function DataTable({
                 return (
                   <tr
                     key={rowKey}
-                    className="transition-colors hover:bg-bg/60"
+                    className="transition-colors hover:bg-surface-subtle/60"
                   >
                     {columns.map((col) => (
                       <td
@@ -131,6 +132,11 @@ export function DataTable({
             </tbody>
           </table>
         </div>
+        {footer && (
+          <div className="border-t border-border bg-surface px-6 py-3">
+            {footer}
+          </div>
+        )}
       </Card>
 
       {/* Mobile Card List */}
@@ -163,6 +169,9 @@ export function DataTable({
             </Card>
           );
         })}
+        {footer && (
+          <Card className="px-4 py-3">{footer}</Card>
+        )}
       </div>
     </div>
   );

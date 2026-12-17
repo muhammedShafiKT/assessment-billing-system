@@ -16,6 +16,13 @@ import { formatDate } from "@/lib/formatters";
 
 const INITIAL_FORM = { name: "", email: "", phone: "" };
 
+function getInitials(name = "") {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function CustomersPage() {
   const { showToast } = useToast();
 
@@ -127,7 +134,17 @@ export default function CustomersPage() {
     {
       key: "name",
       header: "Name",
-      render: (row) => <span className="font-semibold text-ink">{row.name}</span>,
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
+            aria-hidden="true"
+          >
+            {getInitials(row.name)}
+          </span>
+          <span className="font-semibold text-ink">{row.name}</span>
+        </div>
+      ),
     },
     {
       key: "email",
@@ -138,14 +155,16 @@ export default function CustomersPage() {
       key: "phone",
       header: "Phone",
       render: (row) => (
-        <span className="text-muted">{row.phone ? row.phone : "—"}</span>
+        <span className="text-muted tabular-nums">
+          {row.phone ? row.phone : "—"}
+        </span>
       ),
     },
     {
       key: "createdAt",
       header: "Added",
       render: (row) => (
-        <span className="text-muted">{formatDate(row.createdAt)}</span>
+        <span className="text-muted tabular-nums">{formatDate(row.createdAt)}</span>
       ),
     },
     {
@@ -179,7 +198,7 @@ export default function CustomersPage() {
           }
         />
 
-        <div className="max-w-sm">
+        <div className="max-w-md">
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
@@ -251,7 +270,7 @@ export default function CustomersPage() {
           {submitError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3.5 py-2.5 text-sm text-danger-text"
+              className="flex items-start gap-2 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-2.5 text-sm text-danger-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{submitError}</span>
@@ -260,7 +279,7 @@ export default function CustomersPage() {
 
           <Input
             label="Full Name"
-            placeholder="Acme Studio"
+            placeholder="Acme Corporation"
             value={form.name}
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
             error={fieldErrors.name}
@@ -269,7 +288,7 @@ export default function CustomersPage() {
           <Input
             label="Email Address"
             type="email"
-            placeholder="billing@acmestudio.io"
+            placeholder="billing@acmecorp.io"
             value={form.email}
             onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
             error={fieldErrors.email}
@@ -278,7 +297,7 @@ export default function CustomersPage() {
           <Input
             label="Phone Number (Optional)"
             type="tel"
-            placeholder="+1 555 0192"
+            placeholder="+1 (555) 010-2000"
             value={form.phone}
             onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
           />

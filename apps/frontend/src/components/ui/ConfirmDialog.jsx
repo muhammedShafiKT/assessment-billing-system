@@ -38,7 +38,7 @@ export function ConfirmDialog({
       <div className="flex items-start gap-3">
         <div
           className={[
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border",
             variant === "danger"
               ? "bg-danger-bg border-danger-border text-danger-text"
               : "bg-unpaid-bg border-unpaid-border text-unpaid-text",

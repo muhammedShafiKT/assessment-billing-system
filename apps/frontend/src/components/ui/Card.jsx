@@ -1,11 +1,11 @@
 /**
- * Surface card container with 12px radius, subtle border, and optional header/footer slots.
+ * Surface card container with 8px radius, subtle border, and optional header/footer slots.
  */
 export function Card({ children, className = "", ...props }) {
   return (
     <div
       className={[
-        "rounded-theme border border-border bg-surface shadow-card",
+        "rounded-lg border border-border bg-surface shadow-card",
         className,
       ].join(" ")}
       {...props}
@@ -40,7 +40,7 @@ export function CardFooter({ children, className = "" }) {
   return (
     <div
       className={[
-        "border-t border-border bg-bg/50 px-6 py-4 rounded-b-theme",
+        "border-t border-border bg-surface-subtle/60 px-6 py-4 rounded-b-lg",
         className,
       ].join(" ")}
     >

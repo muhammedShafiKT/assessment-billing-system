@@ -133,7 +133,7 @@ function InvoicesContent() {
       render: (row) => (
         <Link
           href={`/invoices/${row._id}`}
-          className="font-semibold text-primary hover:text-primary-hover"
+          className="font-semibold text-primary hover:text-primary-hover hover:underline tabular-nums"
         >
           {row.invoiceNumber}
         </Link>
@@ -155,7 +155,7 @@ function InvoicesContent() {
       key: "createdAt",
       header: "Issued",
       render: (row) => (
-        <span className="text-muted">{formatDate(row.createdAt)}</span>
+        <span className="text-muted tabular-nums">{formatDate(row.createdAt)}</span>
       ),
     },
     {
@@ -168,7 +168,7 @@ function InvoicesContent() {
       header: "Amount",
       align: "right",
       render: (row) => (
-        <span className="font-semibold text-ink">
+        <span className="font-semibold text-ink tabular-nums">
           {formatMoneyFromCents(row.totalAmountCents)}
         </span>
       ),
@@ -178,7 +178,7 @@ function InvoicesContent() {
       header: "Actions",
       align: "right",
       render: (row) => (
-        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
           <Link href={`/invoices/${row._id}`}>
             <Button size="sm" variant="secondary">
               <Eye className="h-3.5 w-3.5 inline mr-1" aria-hidden="true" />
@@ -231,17 +231,30 @@ function InvoicesContent() {
           }
         />
 
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter invoices by status">
-          {STATUS_FILTERS.map((filter) => (
-            <Button
-              key={filter.label}
-              size="sm"
-              variant={statusFilter === filter.value ? "primary" : "secondary"}
-              onClick={() => setStatusFilter(filter.value)}
-            >
-              {filter.label}
-            </Button>
-          ))}
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter invoices by status"
+        >
+          {STATUS_FILTERS.map((filter) => {
+            const active = statusFilter === filter.value;
+            return (
+              <button
+                key={filter.label}
+                type="button"
+                onClick={() => setStatusFilter(filter.value)}
+                aria-pressed={active}
+                className={[
+                  "rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                  active
+                    ? "border-primary/30 bg-primary-soft font-semibold text-primary"
+                    : "border-border bg-surface font-medium text-muted hover:bg-surface-subtle hover:text-ink",
+                ].join(" ")}
+              >
+                {filter.label}
+              </button>
+            );
+          })}
         </div>
 
         <DataTable
@@ -275,6 +288,17 @@ function InvoicesContent() {
               </Button>
             )
           }
+          footer={
+            !loading && !error && invoices.length > 0 ? (
+              <div className="flex items-center justify-between text-xs text-muted">
+                <span>
+                  Showing <strong className="text-ink">{invoices.length}</strong>{" "}
+                  {invoices.length === 1 ? "invoice" : "invoices"}
+                </span>
+                {statusFilter && <span>Filtered by: {statusFilter}</span>}
+              </div>
+            ) : null
+          }
           caption="Invoices list"
         />
       </div>
@@ -299,13 +323,13 @@ function InvoicesContent() {
         }
         description={
           payTarget
-            ? `Once ${payTarget.invoiceNumber} (${formatMoneyFromCents(
+            ? `This will mark ${payTarget.invoiceNumber} (${formatMoneyFromCents(
                 payTarget.totalAmountCents
-              )}) is marked as Paid, it can no longer be edited. Confirm payment?`
+              )}) as Paid. Paid invoices can no longer be edited.`
             : ""
         }
-        confirmLabel="Confirm Payment"
-        cancelLabel="Keep Unpaid"
+        confirmLabel="Mark as Paid"
+        cancelLabel="Cancel"
       />
     </ProtectedShell>
   );
@@ -313,7 +337,7 @@ function InvoicesContent() {
 
 export default function InvoicesPage() {
   return (
-    <Suspense>
+    <Suspense fallback={null}>
       <InvoicesContent />
     </Suspense>
   );

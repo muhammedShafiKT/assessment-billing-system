@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: "class",
   content: [
     "./src/app/**/*.{js,jsx}",
     "./src/components/**/*.{js,jsx}",
@@ -17,7 +18,10 @@ module.exports = {
           soft: "var(--color-primary-soft)",
         },
         bg: "var(--color-bg)",
-        surface: "var(--color-surface)",
+        surface: {
+          DEFAULT: "var(--color-surface)",
+          subtle: "var(--color-surface-subtle)",
+        },
         border: "var(--color-border)",
         ink: "var(--color-text)",
         muted: "var(--color-muted)",
@@ -31,6 +35,16 @@ module.exports = {
           text: "var(--color-unpaid-text)",
           border: "var(--color-unpaid-border)",
         },
+        overdue: {
+          bg: "var(--color-overdue-bg)",
+          text: "var(--color-overdue-text)",
+          border: "var(--color-overdue-border)",
+        },
+        draft: {
+          bg: "var(--color-draft-bg)",
+          text: "var(--color-draft-text)",
+          border: "var(--color-draft-border)",
+        },
         danger: {
           DEFAULT: "var(--color-danger)",
           hover: "var(--color-danger-hover)",
@@ -41,11 +55,12 @@ module.exports = {
       },
       borderRadius: {
         theme: "var(--radius-base)",
+        lg: "8px",
         xl: "12px",
       },
       boxShadow: {
-        card: "0 1px 2px 0 rgba(15, 23, 42, 0.04)",
-        popover: "0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.06)",
+        card: "0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)",
+        popover: "0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.06)",
       },
     },
   },

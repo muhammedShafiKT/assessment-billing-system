@@ -39,32 +39,32 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={description ? descriptionId : undefined}
     >
       <div
-        className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] transition-opacity"
+        className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         className={[
-          "relative z-10 w-full rounded-theme border border-border bg-surface shadow-popover",
+          "relative z-10 my-auto w-full rounded-lg border border-border bg-surface shadow-popover",
           SIZE_CLASSES[size] || SIZE_CLASSES.md,
         ].join(" ")}
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div>
             {title && (
-              <h2 id={titleId} className="text-base font-semibold text-ink">
+              <h2 id={titleId} className="text-base font-semibold text-ink tracking-tight">
                 {title}
               </h2>
             )}
             {description && (
-              <p id={descriptionId} className="mt-1 text-sm text-muted">
+              <p id={descriptionId} className="mt-1 text-xs text-muted">
                 {description}
               </p>
             )}
@@ -73,7 +73,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-bg hover:text-ink"
+            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-subtle hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -82,7 +82,7 @@ export function Modal({
         <div className="px-6 py-5">{children}</div>
 
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-bg/50 px-6 py-4 rounded-b-theme">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-subtle/60 px-6 py-4 rounded-b-lg">
             {footer}
           </div>
         )}

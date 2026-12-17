@@ -11,3 +11,4 @@ export { Modal } from "./Modal";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Toast, ToastContainer } from "./Toast";
 export { PageHeader } from "./PageHeader";
+export { ThemeToggle } from "./ThemeToggle";

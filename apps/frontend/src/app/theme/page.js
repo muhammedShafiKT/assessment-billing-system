@@ -308,6 +308,8 @@ export default function ThemePreviewPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <StatusBadge status="Paid" />
                 <StatusBadge status="Unpaid" />
+                <StatusBadge status="Overdue" />
+                <StatusBadge status="Draft" />
               </div>
               <div className="space-y-2">
                 <Toast

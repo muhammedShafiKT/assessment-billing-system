@@ -48,12 +48,12 @@ export function Select({
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={describedBy}
           className={[
-            "h-10 w-full appearance-none rounded-xl border bg-surface pl-3.5 pr-9 text-sm text-ink",
-            "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
-            "disabled:bg-bg disabled:text-muted disabled:cursor-not-allowed",
+            "h-10 w-full appearance-none rounded-lg border bg-surface pl-3.5 pr-9 text-sm text-ink",
+            "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary",
+            "disabled:bg-surface-subtle disabled:text-muted disabled:cursor-not-allowed",
             error
-              ? "border-danger focus-visible:ring-danger"
-              : "border-border hover:border-slate-300",
+              ? "border-danger focus-visible:ring-danger/30 focus-visible:border-danger"
+              : "border-border hover:border-slate-300 dark:hover:border-slate-600",
             className,
           ].join(" ")}
           {...props}

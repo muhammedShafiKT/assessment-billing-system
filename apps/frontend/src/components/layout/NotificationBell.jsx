@@ -45,11 +45,11 @@ export function NotificationBell({
         }
         aria-expanded={open}
         aria-haspopup="true"
-        className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-bg hover:text-ink"
+        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:bg-surface-subtle hover:text-ink"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-white tabular-nums">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white tabular-nums ring-2 ring-surface">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -59,7 +59,7 @@ export function NotificationBell({
         <div
           role="region"
           aria-label="Notification center"
-          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-theme border border-border bg-surface shadow-popover z-40"
+          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-lg border border-border bg-surface shadow-popover z-40"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div className="flex items-center gap-2">
@@ -97,8 +97,8 @@ export function NotificationBell({
                   type="button"
                   onClick={() => onMarkRead?.(item._id)}
                   className={[
-                    "w-full px-4 py-3 text-left transition-colors hover:bg-bg/70",
-                    !item.isRead ? "bg-primary-soft/40" : "",
+                    "w-full px-4 py-3 text-left transition-colors hover:bg-surface-subtle/70",
+                    !item.isRead ? "bg-primary-soft/50" : "",
                   ].join(" ")}
                 >
                   <div className="flex items-start justify-between gap-2">

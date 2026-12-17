@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
   Clock,
   DollarSign,
@@ -12,6 +13,8 @@ import {
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import {
   Button,
+  Card,
+  CardBody,
   DataTable,
   PageHeader,
   Skeleton,
@@ -45,6 +48,14 @@ export default function DashboardPage() {
     loadDashboard();
   }, [loadDashboard]);
 
+  const totalBilledCents = summary?.totalBilledCents ?? 0;
+  const paidAmountCents = summary?.paidAmountCents ?? 0;
+  const unpaidAmountCents = summary?.unpaidAmountCents ?? 0;
+  const paidRatio =
+    totalBilledCents > 0 ? Math.round((paidAmountCents / totalBilledCents) * 100) : 0;
+  const unpaidRatio =
+    totalBilledCents > 0 ? Math.max(0, 100 - paidRatio) : 0;
+
   const columns = [
     {
       key: "invoiceNumber",
@@ -52,7 +63,7 @@ export default function DashboardPage() {
       render: (row) => (
         <Link
           href={`/invoices/${row._id}`}
-          className="font-semibold text-primary hover:text-primary-hover"
+          className="font-semibold text-primary hover:text-primary-hover hover:underline tabular-nums"
         >
           {row.invoiceNumber}
         </Link>
@@ -72,9 +83,9 @@ export default function DashboardPage() {
     },
     {
       key: "createdAt",
-      header: "Issued",
+      header: "Issued Date",
       render: (row) => (
-        <span className="text-muted">{formatDate(row.createdAt)}</span>
+        <span className="text-muted tabular-nums">{formatDate(row.createdAt)}</span>
       ),
     },
     {
@@ -87,7 +98,7 @@ export default function DashboardPage() {
       header: "Amount",
       align: "right",
       render: (row) => (
-        <span className="font-semibold text-ink">
+        <span className="font-semibold text-ink tabular-nums">
           {formatMoneyFromCents(row.totalAmountCents)}
         </span>
       ),
@@ -96,7 +107,7 @@ export default function DashboardPage() {
 
   return (
     <ProtectedShell>
-      <div className="space-y-8">
+      <div className="space-y-6">
         <PageHeader
           title="Dashboard"
           description="Overview of your invoices, billed volume, and payment status."
@@ -110,15 +121,15 @@ export default function DashboardPage() {
           }
         />
 
-        {/* 4 Summary Cards */}
+        {/* 4 KPI Summary Cards */}
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, idx) => (
-              <Skeleton key={idx} className="h-32 w-full rounded-theme" />
+              <Skeleton key={idx} className="h-28 w-full rounded-lg" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Total Invoices"
               value={String(summary?.invoiceCount ?? 0)}
@@ -128,26 +139,96 @@ export default function DashboardPage() {
             />
             <StatCard
               label="Total Billed"
-              value={formatMoneyFromCents(summary?.totalBilledCents ?? 0)}
+              value={formatMoneyFromCents(totalBilledCents)}
               hint="All issued invoices"
               icon={DollarSign}
               tone="neutral"
             />
             <StatCard
               label="Paid Amount"
-              value={formatMoneyFromCents(summary?.paidAmountCents ?? 0)}
-              hint={`${summary?.paidCount ?? 0} settled`}
+              value={formatMoneyFromCents(paidAmountCents)}
+              hint={`${paidRatio}% collection rate`}
               icon={CheckCircle2}
               tone="paid"
             />
             <StatCard
-              label="Unpaid Amount"
-              value={formatMoneyFromCents(summary?.unpaidAmountCents ?? 0)}
-              hint={`${summary?.unpaidCount ?? 0} pending payment`}
+              label="Unpaid / Pending"
+              value={formatMoneyFromCents(unpaidAmountCents)}
+              hint={`${summary?.unpaidCount ?? 0} awaiting payment`}
               icon={Clock}
               tone="unpaid"
             />
           </div>
+        )}
+
+        {/* Revenue & Payment Status Breakdown */}
+        {loading ? (
+          <Skeleton className="h-44 w-full rounded-lg" />
+        ) : (
+          <Card>
+            <CardBody className="space-y-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-ink">
+                    Revenue &amp; Payment Status
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Live Paid vs. Unpaid volume breakdown across your issued invoices
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
+                    <span className="text-muted">Paid ({paidRatio}%)</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden="true" />
+                    <span className="text-muted">Unpaid ({unpaidRatio}%)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className="flex h-3 w-full overflow-hidden rounded-full bg-surface-subtle"
+                role="img"
+                aria-label={`Payment breakdown: ${paidRatio}% paid, ${unpaidRatio}% unpaid`}
+              >
+                {totalBilledCents > 0 ? (
+                  <>
+                    <div
+                      className="h-full bg-primary transition-all duration-300"
+                      style={{ width: `${paidRatio}%` }}
+                    />
+                    <div
+                      className="h-full bg-amber-400 transition-all duration-300"
+                      style={{ width: `${unpaidRatio}%` }}
+                    />
+                  </>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-3">
+                <div>
+                  <p className="text-xs font-medium text-muted">Collected</p>
+                  <p className="mt-1 text-lg font-bold text-ink tabular-nums">
+                    {formatMoneyFromCents(paidAmountCents)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted">Outstanding</p>
+                  <p className="mt-1 text-lg font-bold text-ink tabular-nums">
+                    {formatMoneyFromCents(unpaidAmountCents)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted">Total Volume</p>
+                  <p className="mt-1 text-lg font-bold text-ink tabular-nums">
+                    {formatMoneyFromCents(totalBilledCents)}
+                  </p>
+                </div>
+              </div>
+            </CardBody>
+          </Card>
         )}
 
         {/* Recent Invoices */}
@@ -160,15 +241,16 @@ export default function DashboardPage() {
               >
                 Recent Invoices
               </h2>
-              <p className="text-sm text-muted">
+              <p className="text-xs text-muted">
                 Latest 5 invoices across your customers.
               </p>
             </div>
             <Link
               href="/invoices"
-              className="text-sm font-medium text-primary hover:text-primary-hover"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-hover hover:underline"
             >
-              View all
+              <span>View all</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 

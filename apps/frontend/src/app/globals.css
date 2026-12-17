@@ -9,17 +9,26 @@
 
   --color-bg: #f8fafc;
   --color-surface: #ffffff;
+  --color-surface-subtle: #f1f5f9;
   --color-border: #e2e8f0;
   --color-text: #0f172a;
   --color-muted: #64748b;
 
-  --color-paid-bg: #dcfce7;
-  --color-paid-text: #166534;
-  --color-paid-border: #bbf7d0;
+  --color-paid-bg: #ecfdf5;
+  --color-paid-text: #047857;
+  --color-paid-border: #a7f3d0;
 
-  --color-unpaid-bg: #fef3c7;
-  --color-unpaid-text: #92400e;
+  --color-unpaid-bg: #fffbeb;
+  --color-unpaid-text: #b45309;
   --color-unpaid-border: #fde68a;
+
+  --color-overdue-bg: #fef2f2;
+  --color-overdue-text: #b91c1c;
+  --color-overdue-border: #fecaca;
+
+  --color-draft-bg: #f1f5f9;
+  --color-draft-text: #475569;
+  --color-draft-border: #cbd5e1;
 
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
@@ -27,7 +36,42 @@
   --color-danger-text: #b91c1c;
   --color-danger-border: #fecaca;
 
-  --radius-base: 12px;
+  --radius-base: 8px;
+}
+
+.dark {
+  --color-primary: #6366f1;
+  --color-primary-hover: #818cf8;
+  --color-primary-soft: rgba(99, 102, 241, 0.16);
+
+  --color-bg: #0b1120;
+  --color-surface: #111827;
+  --color-surface-subtle: #1e293b;
+  --color-border: #1e293b;
+  --color-text: #f8fafc;
+  --color-muted: #94a3b8;
+
+  --color-paid-bg: rgba(16, 185, 129, 0.14);
+  --color-paid-text: #6ee7b7;
+  --color-paid-border: rgba(16, 185, 129, 0.3);
+
+  --color-unpaid-bg: rgba(245, 158, 11, 0.14);
+  --color-unpaid-text: #fcd34d;
+  --color-unpaid-border: rgba(245, 158, 11, 0.3);
+
+  --color-overdue-bg: rgba(239, 68, 68, 0.14);
+  --color-overdue-text: #fca5a5;
+  --color-overdue-border: rgba(239, 68, 68, 0.3);
+
+  --color-draft-bg: rgba(148, 163, 184, 0.14);
+  --color-draft-text: #cbd5e1;
+  --color-draft-border: rgba(148, 163, 184, 0.25);
+
+  --color-danger: #ef4444;
+  --color-danger-hover: #dc2626;
+  --color-danger-bg: rgba(239, 68, 68, 0.14);
+  --color-danger-text: #fca5a5;
+  --color-danger-border: rgba(239, 68, 68, 0.3);
 }
 
 @layer base {
@@ -46,4 +90,18 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-reset-layout {
+    padding-left: 0 !important;
+  }
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
 }

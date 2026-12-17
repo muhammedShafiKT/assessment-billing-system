@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Receipt } from "lucide-react";
-import { Button, Card, CardBody, Input } from "@/components/ui";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
+import { Button, Card, CardBody, Input, ThemeToggle } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 
@@ -15,6 +15,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -59,26 +60,34 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
-            <Receipt className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink">
-            Sign in to Kabani Billing
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Manage customers, invoices, and real-time billing updates.
-          </p>
-        </div>
+    <div className="flex min-h-screen flex-col justify-between bg-bg p-4 sm:p-6">
+      <header className="mx-auto flex w-full max-w-7xl justify-end">
+        <ThemeToggle />
+      </header>
 
-        <Card>
-          <CardBody className="space-y-5">
+      <main className="mx-auto my-auto w-full max-w-md py-8">
+        <Card className="shadow-[0_4px_24px_-4px_rgba(15,23,42,0.08),0_1px_2px_rgba(15,23,42,0.04)]">
+          <CardBody className="p-8 space-y-6">
+            <div className="flex flex-col items-start">
+              <img
+                src="/logo.png"
+                alt="Kabani Billing"
+                width={40}
+                height={40}
+                className="mb-4 h-10 w-10 rounded-lg object-cover shadow-sm"
+              />
+              <h1 className="text-xl font-semibold tracking-tight text-ink">
+                Sign in to Kabani Billing
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                Manage customers, invoices, and real-time billing updates.
+              </p>
+            </div>
+
             {formError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger-text"
+                className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-2.5 text-xs text-danger-text"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{formError}</span>
@@ -98,31 +107,55 @@ export default function LoginPage() {
               />
               <Input
                 label="Password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 error={fieldErrors.password}
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="rounded-md p-1.5 text-muted transition-colors hover:text-ink"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                }
                 required
               />
-              <Button type="submit" className="w-full" loading={submitting}>
-                Sign in
-              </Button>
+              <div className="pt-2">
+                <Button type="submit" className="w-full" loading={submitting}>
+                  Sign in
+                </Button>
+              </div>
             </form>
+
+            <div className="border-t border-border pt-6 text-center">
+              <p className="text-sm text-muted">
+                Don&apos;t have an account?{" "}
+                <Link
+                  href="/register"
+                  className="font-medium text-primary hover:text-primary-hover transition-colors"
+                >
+                  Create one
+                </Link>
+              </p>
+            </div>
           </CardBody>
         </Card>
+      </main>
 
-        <p className="text-center text-sm text-muted">
-          Don&apos;t have an account?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-primary hover:text-primary-hover"
-          >
-            Create one
-          </Link>
+      <footer className="mx-auto w-full max-w-7xl py-2 text-center">
+        <p className="text-xs text-muted">
+          Kabani Billing &middot; Mini Billing System
         </p>
-      </div>
-    </main>
+      </footer>
+    </div>
   );
 }
