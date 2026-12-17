@@ -311,3 +311,9 @@ Useful logs: `docker compose -f docker-compose.prod.yml logs -f --tail=50 gatewa
 - **Completed:** Full microservice backend + queue/Socket.IO pipeline, Stitch AI UI redesign with light/dark mode, inline customer creation, print-ready invoice view, app icons & SEO metadata, ESLint setup, all 5 Dockerfiles, `docker-compose.yml` (local build, verified) and `docker-compose.prod.yml` (Docker Hub pull), GitHub Actions CI/CD (verified green: backend checks, frontend build, 5 image pushes, EC2 deploy).
 - **Deployed on AWS:** EC2 (Ubuntu 24.04) with Docker + Compose, Nginx reverse proxy with WebSocket support, separate frontend and API domains, and a Let's Encrypt certificate.
 - **Possible improvements:** Restrict SSH in the security group again (for example by opening port 22 to the GitHub runner only during a deploy), move secrets to AWS SSM Parameter Store, and migrate to ECR + ECS Fargate behind an ALB for a fully AWS-native setup.
+
+
+
+DEMO USER : 
+Email : demo@kabanitech.com
+Password : Password123!
