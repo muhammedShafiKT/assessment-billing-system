@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Eye, Pencil, Plus } from "lucide-react";
+import { CheckCircle2, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { InvoiceFormModal } from "@/components/invoices/InvoiceFormModal";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import {
@@ -39,6 +39,9 @@ function InvoicesContent() {
 
   const [payTarget, setPayTarget] = useState(null);
   const [paying, setPaying] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadInvoices = useCallback(async (status = "") => {
     setLoading(true);
@@ -123,6 +126,29 @@ function InvoicesContent() {
       });
     } finally {
       setPaying(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await invoicesApi.remove(deleteTarget._id);
+      showToast({
+        variant: "success",
+        title: "Invoice deleted",
+        message: `${deleteTarget.invoiceNumber} was permanently deleted.`,
+      });
+      setDeleteTarget(null);
+      await loadInvoices(statusFilter);
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: "Delete failed",
+        message: err.message || "Could not delete invoice",
+      });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -212,6 +238,15 @@ function InvoicesContent() {
               Mark Paid
             </Button>
           )}
+          <Button
+            size="sm"
+            variant="secondary"
+            className="text-danger-text hover:bg-danger-bg hover:border-danger-border"
+            onClick={() => setDeleteTarget(row)}
+          >
+            <Trash2 className="h-3.5 w-3.5 inline mr-1" aria-hidden="true" />
+            Delete
+          </Button>
         </div>
       ),
     },
@@ -329,6 +364,28 @@ function InvoicesContent() {
             : ""
         }
         confirmLabel="Mark as Paid"
+        cancelLabel="Cancel"
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        loading={deleting}
+        variant="danger"
+        title={
+          deleteTarget
+            ? `Delete ${deleteTarget.invoiceNumber}?`
+            : "Delete invoice?"
+        }
+        description={
+          deleteTarget
+            ? `This will permanently delete ${deleteTarget.invoiceNumber} (${formatMoneyFromCents(
+                deleteTarget.totalAmountCents
+              )}) for ${deleteTarget.customer?.name || "this customer"}. This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete Invoice"
         cancelLabel="Cancel"
       />
     </ProtectedShell>

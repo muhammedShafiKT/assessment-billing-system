@@ -134,6 +134,8 @@ export const customersApi = {
   create: (payload) => apiRequest("/api/customers", { method: "POST", body: payload }),
   update: (id, payload) =>
     apiRequest(`/api/customers/${id}`, { method: "PUT", body: payload }),
+  remove: (id) =>
+    apiRequest(`/api/customers/${id}`, { method: "DELETE" }),
 };
 
 export const invoicesApi = {
@@ -146,6 +148,7 @@ export const invoicesApi = {
   update: (id, payload) =>
     apiRequest(`/api/invoices/${id}`, { method: "PUT", body: payload }),
   markPaid: (id) => apiRequest(`/api/invoices/${id}/pay`, { method: "PATCH" }),
+  remove: (id) => apiRequest(`/api/invoices/${id}`, { method: "DELETE" }),
 };
 
 export const notificationsApi = {

@@ -1,6 +1,7 @@
 import express from "express";
 import {
   createCustomer,
+  deleteCustomer,
   getCustomer,
   listCustomers,
   updateCustomer,
@@ -14,5 +15,6 @@ router.get("/", listCustomers);
 router.get("/:id", getCustomer);
 router.post("/", createCustomer);
 router.put("/:id", updateCustomer);
+router.delete("/:id", deleteCustomer);
 
 export default router;

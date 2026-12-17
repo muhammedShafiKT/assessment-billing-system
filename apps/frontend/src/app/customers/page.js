@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Pencil, Plus, Search } from "lucide-react";
+import { AlertCircle, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import {
   Button,
+  ConfirmDialog,
   DataTable,
   Input,
   Modal,
@@ -37,6 +38,9 @@ export default function CustomersPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCustomers = useCallback(async (searchValue = "") => {
     setLoading(true);
@@ -130,6 +134,29 @@ export default function CustomersPage() {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await customersApi.remove(deleteTarget._id);
+      showToast({
+        variant: "success",
+        title: "Customer deleted",
+        message: `${deleteTarget.name} was removed.`,
+      });
+      setDeleteTarget(null);
+      await loadCustomers(search);
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: "Could not delete customer",
+        message: err.message || "Failed to delete customer",
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const columns = [
     {
       key: "name",
@@ -172,14 +199,25 @@ export default function CustomersPage() {
       header: "Actions",
       align: "right",
       render: (row) => (
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => openEditModal(row)}
-        >
-          <Pencil className="h-3.5 w-3.5 inline mr-1.5" aria-hidden="true" />
-          Edit
-        </Button>
+        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => openEditModal(row)}
+          >
+            <Pencil className="h-3.5 w-3.5 inline mr-1.5" aria-hidden="true" />
+            Edit
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="text-danger-text hover:bg-danger-bg hover:border-danger-border"
+            onClick={() => setDeleteTarget(row)}
+          >
+            <Trash2 className="h-3.5 w-3.5 inline mr-1.5" aria-hidden="true" />
+            Delete
+          </Button>
+        </div>
       ),
     },
   ];
@@ -303,6 +341,22 @@ export default function CustomersPage() {
           />
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        loading={deleting}
+        variant="danger"
+        title={deleteTarget ? `Delete ${deleteTarget.name}?` : "Delete customer?"}
+        description={
+          deleteTarget
+            ? `This will permanently delete ${deleteTarget.name} (${deleteTarget.email}). Customers with existing invoices cannot be deleted until their invoices are removed.`
+            : ""
+        }
+        confirmLabel="Delete Customer"
+        cancelLabel="Cancel"
+      />
     </ProtectedShell>
   );
 }

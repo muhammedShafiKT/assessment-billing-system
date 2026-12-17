@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Customer from "../models/customer.model.js";
+import Invoice from "../models/invoice.model.js";
 import { createError } from "../utils/appError.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -101,6 +102,32 @@ const customerService = {
     return {
       message: "Customer updated successfully",
       customer,
+    };
+  },
+
+  remove: async (userId, customerId) => {
+    if (!mongoose.Types.ObjectId.isValid(customerId)) {
+      throw createError("Invalid customer ID", 400);
+    }
+
+    const customer = await Customer.findOne({ _id: customerId, userId });
+    if (!customer) {
+      throw createError("Customer not found", 404);
+    }
+
+    const hasInvoices = await Invoice.exists({ userId, customerId });
+    if (hasInvoices) {
+      throw createError(
+        "Cannot delete customer with existing invoices. Delete their invoices first.",
+        409
+      );
+    }
+
+    await customer.deleteOne();
+
+    return {
+      message: "Customer deleted successfully",
+      customerId,
     };
   },
 };

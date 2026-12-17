@@ -25,3 +25,8 @@ export const markInvoicePaid = asyncWrapper(async (req, res) => {
   const result = await invoiceService.markAsPaid(req.user.userId, req.params.id);
   res.status(200).json(result);
 });
+
+export const deleteInvoice = asyncWrapper(async (req, res) => {
+  const result = await invoiceService.remove(req.user.userId, req.params.id);
+  res.status(200).json(result);
+});

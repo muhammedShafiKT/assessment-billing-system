@@ -20,3 +20,8 @@ export const updateCustomer = asyncWrapper(async (req, res) => {
   const result = await customerService.update(req.user.userId, req.params.id, req.body);
   res.status(200).json(result);
 });
+
+export const deleteCustomer = asyncWrapper(async (req, res) => {
+  const result = await customerService.remove(req.user.userId, req.params.id);
+  res.status(200).json(result);
+});

@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
   Pencil,
   Printer,
+  Trash2,
 } from "lucide-react";
 import { InvoiceFormModal } from "@/components/invoices/InvoiceFormModal";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
@@ -28,6 +29,7 @@ import { formatDate, formatMoneyFromCents } from "@/lib/formatters";
 
 export default function InvoiceDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const invoiceId = params?.id;
   const { showToast } = useToast();
 
@@ -40,6 +42,9 @@ export default function InvoiceDetailPage() {
 
   const [confirmPayOpen, setConfirmPayOpen] = useState(false);
   const [paying, setPaying] = useState(false);
+
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadInvoice = useCallback(async () => {
     if (!invoiceId) return;
@@ -95,6 +100,29 @@ export default function InvoiceDetailPage() {
       });
     } finally {
       setPaying(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!invoice) return;
+    setDeleting(true);
+    try {
+      await invoicesApi.remove(invoice._id);
+      setConfirmDeleteOpen(false);
+      showToast({
+        variant: "success",
+        title: "Invoice deleted",
+        message: `${invoice.invoiceNumber} has been deleted.`,
+      });
+      router.replace("/invoices");
+    } catch (err) {
+      showToast({
+        variant: "error",
+        title: "Delete failed",
+        message: err.message || "Unable to delete invoice",
+      });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -222,6 +250,17 @@ export default function InvoiceDetailPage() {
                       </Button>
                     </>
                   )}
+                  <Button
+                    variant="secondary"
+                    className="text-danger-text hover:bg-danger-bg hover:border-danger-border"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                  >
+                    <Trash2
+                      className="h-4 w-4 inline mr-1.5"
+                      aria-hidden="true"
+                    />
+                    Delete
+                  </Button>
                 </>
               }
             />
@@ -384,6 +423,20 @@ export default function InvoiceDetailPage() {
               )}) is marked as Paid, it can no longer be edited. Confirm payment?`}
               confirmLabel="Confirm Payment"
               cancelLabel="Keep Unpaid"
+            />
+
+            <ConfirmDialog
+              open={confirmDeleteOpen}
+              onClose={() => setConfirmDeleteOpen(false)}
+              onConfirm={handleConfirmDelete}
+              loading={deleting}
+              variant="danger"
+              title={`Delete ${invoice.invoiceNumber}?`}
+              description={`This will permanently delete ${invoice.invoiceNumber} (${formatMoneyFromCents(
+                invoice.totalAmountCents
+              )}). This action cannot be undone.`}
+              confirmLabel="Delete Invoice"
+              cancelLabel="Cancel"
             />
           </>
         )}

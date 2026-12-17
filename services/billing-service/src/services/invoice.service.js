@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Customer from "../models/customer.model.js";
 import Invoice from "../models/invoice.model.js";
+import Notification from "../models/notification.model.js";
 import { getNextInvoiceNumber } from "../models/counter.model.js";
 import { enqueueInvoiceCreatedNotification } from "../queues/notification.queue.js";
 import { createError } from "../utils/appError.js";
@@ -214,6 +215,27 @@ const invoiceService = {
     return {
       message: "Invoice marked as paid",
       invoice: formatInvoice(invoice),
+    };
+  },
+
+  remove: async (userId, invoiceId) => {
+    if (!mongoose.Types.ObjectId.isValid(invoiceId)) {
+      throw createError("Invalid invoice ID", 400);
+    }
+
+    const invoice = await Invoice.findOne({ _id: invoiceId, userId });
+    if (!invoice) {
+      throw createError("Invoice not found", 404);
+    }
+
+    await Promise.all([
+      invoice.deleteOne(),
+      Notification.deleteMany({ userId, invoiceId }),
+    ]);
+
+    return {
+      message: "Invoice deleted successfully",
+      invoiceId,
     };
   },
 };

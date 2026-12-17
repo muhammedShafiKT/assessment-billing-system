@@ -164,11 +164,13 @@ Protected endpoints accept either an `Authorization: Bearer <accessToken>` heade
 | `GET` | `/api/customers/:id` | Required | Get single customer details |
 | `POST` | `/api/customers` | Required | Create customer (`name`, `email`, optional `phone`) |
 | `PUT` | `/api/customers/:id` | Required | Update customer details |
+| `DELETE` | `/api/customers/:id` | Required | Delete customer (blocked with `409` if customer has invoices) |
 | `GET` | `/api/invoices?status=` | Required | List invoices (optional `Paid` or `Unpaid` filter) |
 | `GET` | `/api/invoices/:id` | Required | Get invoice details and line items |
 | `POST` | `/api/invoices` | Required | Create invoice (calculates totals in integer cents, enqueues notification job) |
 | `PUT` | `/api/invoices/:id` | Required | Edit an `Unpaid` invoice (returns `400` if `Paid`) |
 | `PATCH` | `/api/invoices/:id/pay` | Required | Mark an `Unpaid` invoice as `Paid` |
+| `DELETE` | `/api/invoices/:id` | Required | Delete an invoice and its linked notifications |
 | `GET` | `/api/notifications` | Required | List saved notifications and `unreadCount` |
 | `PATCH` | `/api/notifications/:id/read` | Required | Mark a single notification as read |
 | `PATCH` | `/api/notifications/read-all` | Required | Mark all user notifications as read |
